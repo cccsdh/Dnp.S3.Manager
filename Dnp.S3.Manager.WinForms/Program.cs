@@ -60,7 +60,7 @@ internal static class Program
             var provider = sp.GetRequiredService<Dnp.S3.Manager.Lib.IS3ClientProvider>();
             var names = accMgr.Names.ToList();
             if (names.Count == 0) return null!; // will throw if requested and not configured
-            var acc = accMgr.Get(names[0]);
+            var acc = accMgr.Get(names[1]);
             var client = factory.Create(acc.AccessKey, acc.SecretKey, acc.Region);
             provider.SetClient(client);
             return client;

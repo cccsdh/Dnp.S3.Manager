@@ -14,6 +14,7 @@ namespace Dnp.S3.Manager.WinForms;
 public class NewAccountForm : Form
 {
     private TextBox nameBox, accessBox, secretBox, regionBox;
+    private TextBox mfaSerialBox;
     private Button saveBtn, cancelBtn;
     private readonly AccountManager _mgr;
     private readonly Account? _editing;
@@ -43,6 +44,8 @@ public class NewAccountForm : Form
         layout.Controls.Add(secretBox, 1, 2);
         layout.Controls.Add(new Label { Text = "Region" }, 0, 3);
         regionBox = new TextBox { Text = "us-east-1", Dock = DockStyle.Fill }; layout.Controls.Add(regionBox, 1, 3);
+        layout.Controls.Add(new Label { Text = "MFA Serial ARN (optional)" }, 0, 4);
+        mfaSerialBox = new TextBox { Dock = DockStyle.Fill }; layout.Controls.Add(mfaSerialBox, 1, 4);
 
         saveBtn = new Button { Text = "Save", AutoSize = true, MinimumSize = new System.Drawing.Size(120, 30) };
         cancelBtn = new Button { Text = "Cancel", AutoSize = true, MinimumSize = new System.Drawing.Size(120, 30) };
@@ -59,12 +62,13 @@ public class NewAccountForm : Form
             accessBox.Text = _editing.AccessKey;
             secretBox.Text = _editing.SecretKey;
             regionBox.Text = _editing.Region;
+            mfaSerialBox.Text = _editing.MfaSerial;
         }
     }
 
     private void Save()
     {
-        var acc = new Account { Name = nameBox.Text, AccessKey = accessBox.Text, SecretKey = secretBox.Text, Region = regionBox.Text };
+        var acc = new Account { Name = nameBox.Text, AccessKey = accessBox.Text, SecretKey = secretBox.Text, Region = regionBox.Text, MfaSerial = mfaSerialBox.Text };
         _mgr.AddOrUpdate(acc);
     }
 }

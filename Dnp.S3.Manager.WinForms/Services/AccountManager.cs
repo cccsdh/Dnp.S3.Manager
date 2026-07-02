@@ -21,6 +21,9 @@ namespace Dnp.S3.Manager.WinForms.Services
         public string AccessKey { get; set; } = string.Empty;
         public string SecretKey { get; set; } = string.Empty;
         public string Region { get; set; } = "us-east-1";
+        // Optional MFA serial ARN for accounts that require MFA. If set, the UI will prompt for a code
+        // and the application will obtain temporary session credentials via STS GetSessionToken.
+        public string MfaSerial { get; set; } = string.Empty;
     }
 
     public class AccountManager

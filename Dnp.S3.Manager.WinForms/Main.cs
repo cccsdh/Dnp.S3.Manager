@@ -16,6 +16,10 @@ using System.Windows.Forms;
 using Dnp.S3.Manager.Lib;
 using Dnp.S3.Manager.WinForms.Services;
 using Microsoft.Extensions.Logging;
+using Amazon;
+using Amazon.SecurityToken;
+using Amazon.SecurityToken.Model;
+using Amazon.Runtime;
 
 namespace Dnp.S3.Manager.WinForms
 {
@@ -420,6 +424,62 @@ namespace Dnp.S3.Manager.WinForms
             try
             {
                 // fallback: construct a client for the current account
+                // If account has an MFA serial configured, prompt for MFA code and obtain temporary session credentials
+                if (!string.IsNullOrEmpty(currentAccount.MfaSerial))
+                {
+                    // prompt for MFA code
+                    string PromptForMfaCode()
+                    {
+                        using var f = new Form();
+                        f.StartPosition = FormStartPosition.CenterParent;
+                        f.FormBorderStyle = FormBorderStyle.FixedDialog;
+                        f.Width = 360; f.Height = 140; f.Text = "MFA Required";
+                        var tb = new TextBox { Left = 12, Top = 12, Width = 320 };
+                        var lbl = new Label { Left = 12, Top = 40, Width = 320, Text = $"Enter MFA code for: {currentAccount.MfaSerial}" };
+                        var ok = new Button { Text = "OK", DialogResult = DialogResult.OK, Left = 140, Width = 75, Top = 64 };
+                        var cancel = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel, Left = 221, Width = 75, Top = 64 };
+                        f.Controls.Add(tb); f.Controls.Add(lbl); f.Controls.Add(ok); f.Controls.Add(cancel);
+                        f.AcceptButton = ok; f.CancelButton = cancel;
+                        return f.ShowDialog() == DialogResult.OK ? tb.Text.Trim() : string.Empty;
+                    }
+
+                    try
+                    {
+                        var code = PromptForMfaCode();
+                        if (string.IsNullOrEmpty(code))
+                        {
+                            // user cancelled or entered nothing; do not initialize client
+                            return;
+                        }
+
+                        var baseCreds = new BasicAWSCredentials(currentAccount.AccessKey, currentAccount.SecretKey);
+                        using var sts = new AmazonSecurityTokenServiceClient(baseCreds, RegionEndpoint.GetBySystemName(currentAccount.Region ?? "us-east-1"));
+                        var req = new GetSessionTokenRequest
+                        {
+                            SerialNumber = currentAccount.MfaSerial,
+                            TokenCode = code,
+                            DurationSeconds = 3600 // 1 hour; adjust as needed
+                        };
+
+                        var resp = sts.GetSessionTokenAsync(req).GetAwaiter().GetResult();
+                        if (resp?.Credentials != null)
+                        {
+                            var ak = resp.Credentials.AccessKeyId;
+                            var sk = resp.Credentials.SecretAccessKey;
+                            var token = resp.Credentials.SessionToken;
+                            s3 = S3Client.CreateWithAwsSession(ak, sk, token, currentAccount.Region ?? "us-east-1", LogVerbosity.Terse, _logger);
+                            return;
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        try { _logger?.LogError(ex, "Failed to obtain session token via STS"); } catch { }
+                        MessageBox.Show("Failed to obtain temporary session credentials: " + ex.Message, "STS Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        return;
+                    }
+                }
+
+                // no MFA configured: use long-lived keys
                 s3 = S3Client.CreateWithAws(currentAccount.AccessKey, currentAccount.SecretKey, currentAccount.Region);
             }
             catch { }

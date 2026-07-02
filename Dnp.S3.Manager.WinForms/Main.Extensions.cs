@@ -370,6 +370,42 @@ namespace Dnp.S3.Manager.WinForms
                 // attach bucket prefetch handler
                 try { AttachBucketPrefetchHandler(); } catch { }
 
+                // ensure selecting a bucket will populate the contents grid (use fast-path that shows a partial page
+                // immediately and then populates the cache/full listing in background)
+                try
+                {
+                    tv_buckets.AfterSelect += async (s, e) =>
+                    {
+                        try
+                        {
+                            var bucket = e.Node?.Text ?? string.Empty;
+                            if (string.IsNullOrEmpty(bucket)) return;
+                            // set selected bucket field so other handlers and UI reflect selection
+                            _selectedBucket = bucket;
+
+                            // reset current path and show root quickly
+                            _currentPath = string.Empty;
+                            UpdatePathLabel();
+
+                            // suppress selection-driven navigation while we fetch/apply
+                            _suppressContentSelection = true;
+                            try
+                            {
+                                // use FetchCacheAndApply which shows a quick page and then fills cache
+                                await FetchCacheAndApply(bucket, string.Empty);
+                            }
+                            finally
+                            {
+                                // ensure no content row is selected after load
+                                try { dgv_bucket_contents.ClearSelection(); dgv_bucket_contents.CurrentCell = null; } catch { }
+                                _suppressContentSelection = false;
+                            }
+                        }
+                        catch { }
+                    };
+                }
+                catch { }
+
                 // ensure CellValueNeeded wiring matches initial virtual mode setting
                 try { SetVirtualModeEnabled(_virtualModeEnabled); } catch { }
             }

@@ -109,6 +109,15 @@ namespace Dnp.S3.Manager.Lib
             return new S3Client(new AmazonS3ApiAdapter(realClient), new TransferUtilityAdapter(realClient), verbosity, logger);
         }
 
+        // Factory to create S3Client using temporary session credentials (returned by STS GetSessionToken)
+        public static S3Client CreateWithAwsSession(string accessKey, string secretKey, string sessionToken, string region, LogVerbosity verbosity = LogVerbosity.Terse, ILogger? logger = null)
+        {
+            var creds = new SessionAWSCredentials(accessKey, secretKey, sessionToken);
+            var regionEndpoint = RegionEndpoint.GetBySystemName(region);
+            var realClient = new AmazonS3Client(creds, regionEndpoint);
+            return new S3Client(new AmazonS3ApiAdapter(realClient), new TransferUtilityAdapter(realClient), verbosity, logger);
+        }
+
         private void Log(string message, bool verboseOnly = false)
         {
             if (_logger == null) return;
