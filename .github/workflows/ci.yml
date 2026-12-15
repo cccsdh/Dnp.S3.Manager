@@ -100,7 +100,7 @@ jobs:
         powershell -Command "Compress-Archive -Path './artifacts/winforms/publish/*' -DestinationPath './artifacts/Dnp.S3.Manager.WinForms.zip' -Force"
 
     - name: Determine next semantic release tag
-      if: github.event_name == 'push'
+      if: github.event_name == 'push' && github.ref == 'refs/heads/main'
       id: version
       uses: actions/github-script@v6
       with:
@@ -126,7 +126,7 @@ jobs:
           return { next_tag: next };
 
     - name: Create GitHub release
-      if: github.event_name == 'push'
+      if: github.event_name == 'push' && github.ref == 'refs/heads/main'
       id: create_release
       uses: actions/create-release@v1
       with:
@@ -141,7 +141,7 @@ jobs:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
     - name: Upload WinForms artifact to release
-      if: github.event_name == 'push'
+      if: github.event_name == 'push' && github.ref == 'refs/heads/main'
       uses: actions/upload-release-asset@v1
       with:
         upload_url: ${{ steps.create_release.outputs.upload_url }}

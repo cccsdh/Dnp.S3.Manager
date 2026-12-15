@@ -1,6 +1,6 @@
 # Dnp.S3.Manager
 
-[![CI](https://github.com/cccsdh/Dnp.S3.Manager/actions/workflows/ci.yml/badge.svg)](https://github.com/cccsdh/Dnp.S3.Manager/actions/workflows/ci.yml)
+[![CI](https://github.com/cccsdh/DoughnutsPublishing.S3.Manager/actions/workflows/ci.yml/badge.svg)](https://github.com/cccsdh/DoughnutsPublishing.S3.Manager/actions/workflows/ci.yml)
 
 A lightweight Windows Forms S3 manager for uploading, downloading, and managing objects in S3-compatible storage.
 
